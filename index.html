@@ -8,7 +8,7 @@
     <title>Jaja iz Boleča</title>
     <meta
       name="claude:search"
-      content="Jaje iz Boleča (formerly Chicken Rush) is a mobile-friendly arcade tapping game, similar to whack-a-mole. Tap colorful eggs that pop up on pedestals over a lava cave before they vanish, use power-ups, open gift boxes and unlock new egg types in the shop. Bright cartoon style with a fire chicken mascot." />
+      content="Jaja iz Boleča je arkadna igra tapkanja prilagođena mobilnim uređajima, slična igri udari krticu. Tapkaj šarena jaja koja se pojavljuju na postoljima iznad gnezda prije nego što nestanu, koristi pojačanja, otvaraj poklon kutije i otključaj nove vrste jaja u prodavnici." />
 
     <style>
       * {
@@ -199,6 +199,32 @@
         }
       }
 
+      .updbtn {
+        font: inherit;
+        font-weight: 900;
+        font-size: 12px;
+        white-space: nowrap;
+        color: #5a3a00;
+        background: linear-gradient(#fff2a8, #ffd23a);
+        border: 2px solid #fff;
+        border-radius: 999px;
+        padding: 5px 14px;
+        box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+        animation: updp 1.6s ease-in-out infinite;
+      }
+      .updbtn[hidden] {
+        display: none;
+      }
+      @keyframes updp {
+        50% {
+          transform: scale(1.05);
+        }
+      }
+      #menu .hud .sp {
+        display: flex;
+        justify-content: center;
+        min-width: 0;
+      }
       .ybtn {
         background: linear-gradient(#ffe97a, #f2b81c);
         border: 3px solid #fff2a8;
@@ -2071,7 +2097,14 @@
             class="rbtn"
             data-act="sound"
             aria-label="zvuk"></button>
-          <div class="sp"></div>
+          <div class="sp">
+            <button
+              class="updbtn"
+              id="updBtn"
+              hidden>
+              🔄 Nova verzija!
+            </button>
+          </div>
           <div class="coinpanel">
             <span class="coin"
               ><svg viewBox="0 0 24 24"><use href="#flame" /></svg></span
@@ -3163,7 +3196,34 @@ ${head()}
         function show(name) {
           $$(".screen").forEach((s) => s.classList.toggle("active", s.id === name));
           refreshHUD();
+          if (name === "menu") checkUpdate();
         }
+        /* ---- provera nove verzije (samo kad je igra otvorena sa interneta; u meniju, nikad usred runde) */
+        const APP_VER = "v22";
+        let lastUpd = 0,
+          newVer = "";
+        function checkUpdate(force) {
+          if (!/^https?:/.test(location.protocol)) return;
+          const now = Date.now();
+          if (!force && now - lastUpd < 600000) return;
+          lastUpd = now;
+          fetch("version.json?t=" + now, { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => {
+              if (j && typeof j.v === "string" && j.v && j.v !== APP_VER) {
+                newVer = j.v;
+                $("#updBtn").hidden = false;
+              }
+            })
+            .catch(() => {});
+        }
+        $("#updBtn").addEventListener("click", () => {
+          location.replace(location.pathname + "?v=" + encodeURIComponent(newVer || Date.now()));
+        });
+        setInterval(() => {
+          if ($("#menu").classList.contains("active")) checkUpdate();
+        }, 600000);
+        checkUpdate();
         function refreshHUD() {
           $$(".coins").forEach((e) => (e.textContent = S.coins));
           $$("[data-act=sound]").forEach((b) => (b.innerHTML = S.mute ? ICON.muted : ICON.speaker));
